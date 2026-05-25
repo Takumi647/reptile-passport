@@ -55,6 +55,7 @@ test-results/
 .cache/
 .turbo/
 .eslintcache
+.superpowers/
 
 # Local databases and generated app data
 *.sqlite
