@@ -32,7 +32,7 @@ export function AnimalsHome({ animals }: { animals: Animal[] }) {
 
   return (
     <section>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-teal-700">
             {mode === "comfort" ? "Comfort overview" : "Collection overview"}
@@ -41,7 +41,7 @@ export function AnimalsHome({ animals }: { animals: Animal[] }) {
           <p className="mt-1 text-sm text-slate-600">{animals.length} reptiles</p>
         </div>
         <Link
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 sm:w-auto"
           href="/animals/new"
         >
           <Plus aria-hidden="true" className="size-4" />

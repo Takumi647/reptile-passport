@@ -7,7 +7,7 @@ export function SingleAnimalHome({ animal }: { animal: Animal }) {
   return (
     <section className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex aspect-[16/10] min-h-64 items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100">
+        <div className="flex h-64 items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100 md:h-80">
           {animal.photoUrl ? (
             <div
               aria-label={animal.name}

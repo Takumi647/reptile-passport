@@ -86,7 +86,7 @@ function PassportPhoto({ animal }: { animal: Animal }) {
     return (
       <div
         aria-label={animal.name}
-        className="aspect-[16/9] w-full bg-cover bg-center"
+        className="h-64 w-full bg-cover bg-center md:h-80"
         role="img"
         style={{ backgroundImage: `url(${animal.photoUrl})` }}
       />
@@ -94,7 +94,7 @@ function PassportPhoto({ animal }: { animal: Animal }) {
   }
 
   return (
-    <div className="flex aspect-[16/9] min-h-64 w-full items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100">
+    <div className="flex h-64 w-full items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100 md:h-80">
       <span className="rounded-full bg-white/80 px-6 py-4 text-3xl font-semibold text-slate-500 shadow-sm">
         {animal.name.slice(0, 2)}
       </span>

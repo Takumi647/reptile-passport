@@ -13,7 +13,7 @@ const statusLabels: Record<Animal["status"], string> = {
 
 export function AnimalCard({ animal }: { animal: Animal }) {
   return (
-    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+    <article className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <Link
         aria-label={`Open ${animal.name}`}
         className="block focus:outline-none focus:ring-2 focus:ring-slate-900"
@@ -53,7 +53,7 @@ function AnimalPhoto({ animal }: { animal: Animal }) {
     return (
       <div
         aria-label={animal.name}
-        className="aspect-[4/3] w-full bg-cover bg-center"
+        className="aspect-[16/9] w-full bg-cover bg-center"
         role="img"
         style={{ backgroundImage: `url(${animal.photoUrl})` }}
       />
@@ -61,7 +61,7 @@ function AnimalPhoto({ animal }: { animal: Animal }) {
   }
 
   return (
-    <div className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100">
+    <div className="flex aspect-[16/9] w-full items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100">
       <span className="rounded-full bg-white/80 px-4 py-3 text-xl font-semibold text-slate-500 shadow-sm">
         {animal.name.slice(0, 2)}
       </span>

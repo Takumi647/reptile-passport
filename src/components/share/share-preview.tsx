@@ -6,7 +6,7 @@ export function SharePreview({ animal }: { animal: Animal }) {
   return (
     <article className="space-y-5">
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex aspect-[16/9] min-h-56 items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100">
+        <div className="flex h-56 items-center justify-center bg-gradient-to-br from-stone-100 via-teal-50 to-sky-100 md:h-72">
           <span className="rounded-full bg-white/80 px-6 py-4 text-3xl font-semibold text-slate-500 shadow-sm">
             {animal.name.slice(0, 2)}
           </span>
