@@ -1,3 +1,5 @@
+import { MoreGroups } from "@/components/more/more-groups";
+
 export default function MorePage() {
-  return <h1 className="text-2xl font-semibold">More</h1>;
+  return <MoreGroups />;
 }
