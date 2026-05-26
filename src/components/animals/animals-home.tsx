@@ -5,7 +5,7 @@ import type { Animal } from "@/lib/reptiles/types";
 import { AnimalCard } from "./animal-card";
 import { SingleAnimalHome } from "./single-animal-home";
 
-export function AnimalsHome({ animals }: { animals: Animal[] }) {
+export function AnimalsHome({ animals, onAdd }: { animals: Animal[]; onAdd?: () => void }) {
   const mode = getAnimalsHomeMode(animals.length);
 
   if (animals.length === 0) {
@@ -15,13 +15,7 @@ export function AnimalsHome({ animals }: { animals: Animal[] }) {
         <p className="mt-2 max-w-2xl leading-7 text-slate-600">
           加入基本資料後，就可以開始記錄餵食、體重、蛻皮、健康觀察與照片。
         </p>
-        <Link
-          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-medium text-white"
-          href="/animals/new"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          Add animal
-        </Link>
+        <AddAction label="Add" onAdd={onAdd} />
       </section>
     );
   }
@@ -40,13 +34,7 @@ export function AnimalsHome({ animals }: { animals: Animal[] }) {
           <h1 className="text-2xl font-semibold text-slate-950">Animals</h1>
           <p className="mt-1 text-sm text-slate-600">{animals.length} reptiles</p>
         </div>
-        <Link
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 sm:w-auto"
-          href="/animals/new"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          Add
-        </Link>
+        <AddAction label="Add" onAdd={onAdd} />
       </div>
       <div
         className={
@@ -60,5 +48,26 @@ export function AnimalsHome({ animals }: { animals: Animal[] }) {
         ))}
       </div>
     </section>
+  );
+}
+
+function AddAction({ label, onAdd }: { label: string; onAdd?: () => void }) {
+  const className =
+    "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 sm:w-auto";
+
+  if (onAdd) {
+    return (
+      <button className={className} onClick={onAdd} type="button">
+        <Plus aria-hidden="true" className="size-4" />
+        {label}
+      </button>
+    );
+  }
+
+  return (
+    <Link className={className} href="/animals/new">
+      <Plus aria-hidden="true" className="size-4" />
+      {label}
+    </Link>
   );
 }

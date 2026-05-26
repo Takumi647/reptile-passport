@@ -1,12 +1,10 @@
-import { notFound } from "next/navigation";
-import { AnimalDetailPage } from "@/components/animal-detail/animal-detail-page";
+import { ManagedAnimalDetailPage } from "@/components/animal-detail/managed-animal-detail-page";
 import { fixtureRepository } from "@/lib/reptiles/repository";
 
 export default async function AnimalPage({ params }: { params: Promise<{ animalId: string }> }) {
   const { animalId } = await params;
-  const animal = await fixtureRepository.getAnimal(animalId);
+  const animals = await fixtureRepository.listAnimals();
+  const animal = animals.find((candidate) => candidate.id === animalId) ?? null;
 
-  if (!animal) notFound();
-
-  return <AnimalDetailPage animal={animal} />;
+  return <ManagedAnimalDetailPage animalId={animalId} initialAnimal={animal} initialAnimals={animals} />;
 }

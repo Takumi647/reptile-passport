@@ -1,8 +1,8 @@
-import { AnimalsHome } from "@/components/animals/animals-home";
+import { AnimalsManager } from "@/components/animals/animals-manager";
 import { fixtureRepository } from "@/lib/reptiles/repository";
 
 export default async function AnimalsPage() {
   const animals = await fixtureRepository.listAnimals();
 
-  return <AnimalsHome animals={animals} />;
+  return <AnimalsManager initialAnimals={animals} />;
 }
