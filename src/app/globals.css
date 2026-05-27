@@ -14,3 +14,28 @@ body {
   color: #020617;
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.detail-panel-highlight {
+  animation: detail-panel-flash 1.4s ease-out;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 4px rgb(20 184 166 / 0.18);
+}
+
+@keyframes detail-panel-flash {
+  0%,
+  100% {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 4px rgb(20 184 166 / 0.18);
+  }
+
+  45% {
+    border-color: #14b8a6;
+    box-shadow: 0 0 0 7px rgb(20 184 166 / 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-panel-highlight {
+    animation: none;
+  }
+}

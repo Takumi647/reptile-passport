@@ -1,13 +1,48 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Camera, ClipboardList, Share2 } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, Share2 } from "lucide-react";
 import { formatGeneticsSummary, formatLineageLabel } from "@/lib/reptiles/copy";
 import type { Animal } from "@/lib/reptiles/types";
 import { AnimalTabs } from "./animal-tabs";
 
 export function AnimalDetailPage({ animal }: { animal: Animal }) {
+  const [activeSection, setActiveSection] = useState("passport");
+  const [highlightedSection, setHighlightedSection] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  function handleSectionSelect(sectionId: string) {
+    setActiveSection(sectionId);
+    setHighlightedSection(sectionId);
+
+    const target = document.getElementById(sectionId);
+    target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    window.history.replaceState(null, "", `#${sectionId}`);
+
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedSection((current) => (current === sectionId ? null : current));
+    }, 1400);
+  }
+
   return (
     <article className="space-y-5">
+      <Link
+        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
+        href="/animals"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Back to Animals
+      </Link>
+
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <PassportPhoto animal={animal} />
         <div className="space-y-4 p-5">
@@ -42,36 +77,36 @@ export function AnimalDetailPage({ animal }: { animal: Animal }) {
         </div>
       </section>
 
-      <AnimalTabs />
+      <AnimalTabs activeSection={activeSection} onSelectSection={handleSectionSelect} />
 
       <section className="grid gap-3 md:grid-cols-2">
-        <DetailPanel id="passport" title="Passport">
+        <DetailPanel highlighted={highlightedSection === "passport"} id="passport" title="Passport">
           <InfoLine label="Location" value={animal.location ?? "位置未設定"} />
           <InfoLine label="Sire" value={formatLineageLabel("sire", animal.sireId)} />
           <InfoLine label="Dam" value={formatLineageLabel("dam", animal.damId)} />
           <InfoLine label="Clutch" value={formatLineageLabel("clutch", animal.clutchId)} />
         </DetailPanel>
 
-        <DetailPanel id="timeline" title="Timeline">
+        <DetailPanel highlighted={highlightedSection === "timeline"} id="timeline" title="Timeline">
           <p className="text-sm leading-6 text-slate-600">
             尚未建立時間軸事件。之後餵食、體重、蛻皮、照片和健康觀察都會在這裡串起來。
           </p>
         </DetailPanel>
 
-        <DetailPanel id="genetics" title="Genetics">
+        <DetailPanel highlighted={highlightedSection === "genetics"} id="genetics" title="Genetics">
           <p className="text-sm leading-6 text-slate-600">{formatGeneticsSummary(animal)}</p>
           <p className="mt-2 text-sm leading-6 text-slate-500">
             父母或 het 資訊未記錄時，系統會保留欄位但不推測血系。
           </p>
         </DetailPanel>
 
-        <DetailPanel id="breeding" title="Breeding">
+        <DetailPanel highlighted={highlightedSection === "breeding"} id="breeding" title="Breeding">
           <p className="text-sm leading-6 text-slate-600">
             未建立繁殖計畫。第一版先保留 pairing、clutch、offspring 的資料入口。
           </p>
         </DetailPanel>
 
-        <DetailPanel id="files" title="Files" wide>
+        <DetailPanel highlighted={highlightedSection === "files"} id="files" title="Files" wide>
           <p className="text-sm leading-6 text-slate-600">
             尚未上傳文件。未來可以放來源證明、獸醫資料、親代照片與轉讓紀錄。
           </p>
@@ -104,18 +139,23 @@ function PassportPhoto({ animal }: { animal: Animal }) {
 
 function DetailPanel({
   children,
+  highlighted = false,
   id,
   title,
   wide = false,
 }: {
   children: ReactNode;
+  highlighted?: boolean;
   id: string;
   title: string;
   wide?: boolean;
 }) {
   return (
     <section
-      className={`rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${wide ? "md:col-span-2" : ""}`}
+      aria-label={title}
+      className={`scroll-mt-24 rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${
+        highlighted ? "detail-panel-highlight" : ""
+      } ${wide ? "md:col-span-2" : ""}`}
       id={id}
       role="tabpanel"
     >
