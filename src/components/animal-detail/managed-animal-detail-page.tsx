@@ -1,12 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
-import {
-  parseAnimalsStorageSnapshot,
-  readAnimalsStorageSnapshot,
-  subscribeToStoredAnimals,
-} from "@/lib/reptiles/animal-storage";
+import { useManagedAnimals } from "@/lib/reptiles/use-managed-animals";
 import type { Animal } from "@/lib/reptiles/types";
 import { AnimalDetailPage } from "./animal-detail-page";
 
@@ -19,21 +14,12 @@ export function ManagedAnimalDetailPage({
   initialAnimal: Animal | null;
   initialAnimals: Animal[];
 }) {
-  const animalsSnapshot = useSyncExternalStore(
-    subscribeToStoredAnimals,
-    readAnimalsStorageSnapshot,
-    () => null,
-  );
-  const localAnimals = useMemo(
-    () => parseAnimalsStorageSnapshot(animalsSnapshot, initialAnimals),
-    [animalsSnapshot, initialAnimals],
-  );
-  const localStoreExists = animalsSnapshot !== null;
-  const animal = localStoreExists
-    ? localAnimals.find((candidate) => candidate.id === animalId) ?? null
+  const { animals, hasLocalStore } = useManagedAnimals(initialAnimals);
+  const animal = hasLocalStore
+    ? animals.find((candidate) => candidate.id === animalId) ?? null
     : initialAnimal;
 
-  if (!animal && localStoreExists) {
+  if (!animal && hasLocalStore) {
     return (
       <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-semibold text-slate-950">Profile not found</h1>

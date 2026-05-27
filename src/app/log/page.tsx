@@ -1,4 +1,4 @@
-import { LogWizard } from "@/components/logging/log-wizard";
+import { ManagedLogWizard } from "@/components/logging/managed-log-wizard";
 import { fixtureRepository } from "@/lib/reptiles/repository";
 
 type LogPageProps = {
@@ -12,5 +12,5 @@ export default async function LogPage({ searchParams }: LogPageProps) {
   const params = await searchParams;
   const animalId = Array.isArray(params?.animalId) ? params.animalId[0] : params?.animalId;
 
-  return <LogWizard animals={animals} preselectedAnimalId={animalId} />;
+  return <ManagedLogWizard initialAnimals={animals} preselectedAnimalId={animalId} />;
 }

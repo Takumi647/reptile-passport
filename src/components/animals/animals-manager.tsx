@@ -1,18 +1,14 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useMemo, useState, useSyncExternalStore } from "react";
+import { ChangeEvent, FormEvent, useMemo, useState } from "react";
 import { Download, FileUp, Pencil, Trash2 } from "lucide-react";
 import {
   animalImportTemplate,
   mergeImportedAnimals,
   parseAnimalsCsv,
 } from "@/lib/reptiles/animal-import";
-import {
-  parseAnimalsStorageSnapshot,
-  readAnimalsStorageSnapshot,
-  subscribeToStoredAnimals,
-  writeStoredAnimals,
-} from "@/lib/reptiles/animal-storage";
+import { writeStoredAnimals } from "@/lib/reptiles/animal-storage";
+import { useManagedAnimals } from "@/lib/reptiles/use-managed-animals";
 import type { Animal, AnimalStatus, Sex } from "@/lib/reptiles/types";
 import { AnimalsHome } from "./animals-home";
 
@@ -25,15 +21,7 @@ const statusOptions: AnimalStatus[] = ["active", "watch", "shedding", "retired",
 const sexOptions: Sex[] = ["unknown", "female", "male"];
 
 export function AnimalsManager({ initialAnimals }: { initialAnimals: Animal[] }) {
-  const animalsSnapshot = useSyncExternalStore(
-    subscribeToStoredAnimals,
-    readAnimalsStorageSnapshot,
-    () => null,
-  );
-  const animals = useMemo(
-    () => parseAnimalsStorageSnapshot(animalsSnapshot, initialAnimals),
-    [animalsSnapshot, initialAnimals],
-  );
+  const { animals } = useManagedAnimals(initialAnimals);
   const [draft, setDraft] = useState<AnimalDraft | null>(null);
   const [csvInput, setCsvInput] = useState("");
   const [message, setMessage] = useState<string | null>(null);

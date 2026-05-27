@@ -1,12 +1,10 @@
-import { notFound } from "next/navigation";
-import { SharePreview } from "@/components/share/share-preview";
+import { ManagedSharePreview } from "@/components/share/managed-share-preview";
 import { fixtureRepository } from "@/lib/reptiles/repository";
 
 export default async function SharePage({ params }: { params: Promise<{ shareId: string }> }) {
   const { shareId } = await params;
-  const animal = await fixtureRepository.getAnimal(shareId);
+  const animals = await fixtureRepository.listAnimals();
+  const animal = animals.find((candidate) => candidate.id === shareId) ?? null;
 
-  if (!animal) notFound();
-
-  return <SharePreview animal={animal} />;
+  return <ManagedSharePreview initialAnimal={animal} initialAnimals={animals} shareId={shareId} />;
 }

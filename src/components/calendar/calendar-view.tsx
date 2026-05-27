@@ -1,30 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CalendarDays, ClipboardList, HeartPulse } from "lucide-react";
+import { useManagedAnimals } from "@/lib/reptiles/use-managed-animals";
+import type { Animal } from "@/lib/reptiles/types";
 
 const filters = ["Care", "Logs", "Breeding"] as const;
 
 type CalendarFilter = (typeof filters)[number];
 
-const events: Array<{
+type CalendarEvent = {
   date: string;
   filter: CalendarFilter;
   title: string;
   detail: string;
-}> = [
-  {
-    date: "Today",
-    filter: "Care",
-    title: "Mochi feeding check",
-    detail: "Review appetite before adding the next feeding log.",
-  },
-  {
-    date: "Tomorrow",
-    filter: "Care",
-    title: "Nori shed observation",
-    detail: "Confirm shed progress and humidity notes.",
-  },
+};
+
+const staticEvents: CalendarEvent[] = [
   {
     date: "This week",
     filter: "Logs",
@@ -39,8 +31,28 @@ const events: Array<{
   },
 ];
 
-export function CalendarView() {
+function buildCareEvents(animals: Animal[]): CalendarEvent[] {
+  return animals.map((animal) =>
+    animal.status === "shedding"
+      ? {
+          date: "Tomorrow",
+          filter: "Care",
+          title: `${animal.name} shed observation`,
+          detail: "Confirm shed progress and humidity notes.",
+        }
+      : {
+          date: "Today",
+          filter: "Care",
+          title: `${animal.name} feeding check`,
+          detail: "Review appetite before adding the next feeding log.",
+        },
+  );
+}
+
+export function CalendarView({ initialAnimals = [] }: { initialAnimals?: Animal[] }) {
   const [activeFilters, setActiveFilters] = useState<CalendarFilter[]>(["Care"]);
+  const { animals } = useManagedAnimals(initialAnimals);
+  const events = useMemo(() => [...buildCareEvents(animals), ...staticEvents], [animals]);
   const visibleEvents = events.filter((event) => activeFilters.includes(event.filter));
 
   return (
