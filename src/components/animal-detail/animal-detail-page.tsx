@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { ArrowLeft, Camera, ClipboardList, Share2 } from "lucide-react";
 import { formatGeneticsSummary, formatLineageLabel } from "@/lib/reptiles/copy";
+import {
+  parseLogDraftsSnapshot,
+  readLogDraftsSnapshot,
+  subscribeToLogDrafts,
+  type LogDraft,
+} from "@/lib/reptiles/log-drafts";
+import { recordTypes } from "@/lib/reptiles/record-types";
 import type { Animal } from "@/lib/reptiles/types";
 import { AnimalTabs } from "./animal-tabs";
 
@@ -12,6 +19,14 @@ export function AnimalDetailPage({ animal }: { animal: Animal }) {
   const [activeSection, setActiveSection] = useState("passport");
   const [highlightedSection, setHighlightedSection] = useState<string | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftSnapshot = useSyncExternalStore(subscribeToLogDrafts, readLogDraftsSnapshot, () => null);
+  const timelineDrafts = useMemo(
+    () =>
+      parseLogDraftsSnapshot(draftSnapshot)
+        .filter((draft) => draft.animalId === animal.id)
+        .sort((a, b) => getDraftDate(b).localeCompare(getDraftDate(a))),
+    [animal.id, draftSnapshot],
+  );
 
   useEffect(() => {
     return () => {
@@ -88,9 +103,7 @@ export function AnimalDetailPage({ animal }: { animal: Animal }) {
         </DetailPanel>
 
         <DetailPanel highlighted={highlightedSection === "timeline"} id="timeline" title="Timeline">
-          <p className="text-sm leading-6 text-slate-600">
-            尚未建立時間軸事件。之後餵食、體重、蛻皮、照片和健康觀察都會在這裡串起來。
-          </p>
+          <TimelineContent animalId={animal.id} drafts={timelineDrafts} />
         </DetailPanel>
 
         <DetailPanel highlighted={highlightedSection === "genetics"} id="genetics" title="Genetics">
@@ -114,6 +127,76 @@ export function AnimalDetailPage({ animal }: { animal: Animal }) {
       </section>
     </article>
   );
+}
+
+function TimelineContent({ animalId, drafts }: { animalId: string; drafts: LogDraft[] }) {
+  return (
+    <div className="space-y-4">
+      {drafts.length > 0 ? (
+        <ol className="space-y-3">
+          {drafts.map((draft) => (
+            <li className="rounded-md border border-slate-200 p-3" key={draft.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-slate-950">
+                  Draft · {getRecordTypeLabel(draft.recordType)}
+                </p>
+                <time className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                  {getDraftDate(draft)}
+                </time>
+              </div>
+              <p className="mt-1 text-sm leading-6 text-slate-600">{formatDraftSummary(draft)}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm leading-6 text-slate-600">
+          尚未建立時間軸事件。之後餵食、體重、蛻皮、照片和健康觀察都會在這裡串起來。
+        </p>
+      )}
+
+      <Link
+        className="inline-flex min-h-10 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
+        href={`/log?animalId=${animalId}`}
+      >
+        Add another log
+      </Link>
+    </div>
+  );
+}
+
+function getRecordTypeLabel(recordType: LogDraft["recordType"]): string {
+  return recordTypes.find((type) => type.id === recordType)?.label ?? recordType;
+}
+
+function getDraftDate(draft: LogDraft): string {
+  return draft.values[`${draft.recordType}-date`] || draft.createdAt.slice(0, 10);
+}
+
+function formatDraftSummary(draft: LogDraft): string {
+  switch (draft.recordType) {
+    case "weight": {
+      const value = draft.values["weight-value"];
+      const unit = draft.values["weight-unit"];
+      return value ? `${value}${unit ? ` ${unit}` : ""}` : "體重草稿尚未填重量";
+    }
+    case "length": {
+      const value = draft.values["length-value"];
+      const unit = draft.values["length-unit"];
+      return value ? `${value}${unit ? ` ${unit}` : ""}` : "體長草稿尚未填數值";
+    }
+    case "feeding":
+      return [draft.values["feeding-food"], draft.values["feeding-amount"], draft.values["feeding-result"]]
+        .filter(Boolean)
+        .join(" · ") || "餵食草稿";
+    case "waste":
+      return [draft.values["waste-type"], draft.values["waste-condition"]].filter(Boolean).join(" · ") || "排泄草稿";
+    case "shed":
+      return draft.values["shed-complete"] || "蛻皮草稿";
+    case "cleaning":
+      return draft.values["cleaning-type"] || "清潔草稿";
+    case "health":
+      return draft.values["health-summary"] || draft.values["health-severity"] || "健康觀察草稿";
+  }
 }
 
 function PassportPhoto({ animal }: { animal: Animal }) {
