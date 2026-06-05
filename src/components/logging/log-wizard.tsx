@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
 import { CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Upload } from "lucide-react";
+import { appendLogDraft } from "@/lib/reptiles/log-drafts";
 import { recordTypes } from "@/lib/reptiles/record-types";
 import type { Animal, RecordTypeId } from "@/lib/reptiles/types";
 
@@ -61,6 +62,7 @@ export function LogWizard({
               active={recordType === type.id}
               key={type.id}
               onOpen={() => setRecordType((current) => (current === type.id ? "" : type.id))}
+              selectedAnimalId={selectedAnimal?.id}
               recordType={type.id}
               selectedAnimalName={selectedAnimal?.name}
               title={type.label}
@@ -78,6 +80,7 @@ function RecordCard({
   description,
   onOpen,
   recordType,
+  selectedAnimalId,
   selectedAnimalName,
   title,
 }: {
@@ -85,9 +88,29 @@ function RecordCard({
   description: string;
   onOpen: () => void;
   recordType: RecordTypeId;
+  selectedAnimalId?: string;
   selectedAnimalName?: string;
   title: string;
 }) {
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  function handleDraftSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedAnimalId) return;
+
+    const formData = new FormData(event.currentTarget);
+    const values = Object.fromEntries(
+      Array.from(formData.entries()).map(([key, value]) => [key, String(value)]),
+    );
+
+    appendLogDraft({
+      animalId: selectedAnimalId,
+      recordType,
+      values,
+    });
+    setSaveMessage("Draft saved");
+  }
+
   return (
     <article
       className={
@@ -116,8 +139,15 @@ function RecordCard({
 
       {active ? (
         <section aria-label={`${title}紀錄`} className="border-t border-teal-100 bg-white p-4" role="region">
-          <RecordFields recordType={recordType} />
-          <DraftActions disabled={!selectedAnimalName} selectedAnimalName={selectedAnimalName} title={title} />
+          <form onSubmit={handleDraftSave}>
+            <RecordFields recordType={recordType} />
+            <DraftActions
+              disabled={!selectedAnimalName}
+              saveMessage={saveMessage}
+              selectedAnimalName={selectedAnimalName}
+              title={title}
+            />
+          </form>
         </section>
       ) : null}
     </article>
@@ -280,6 +310,7 @@ function Field({
       <input
         className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none focus:ring-2 focus:ring-slate-900"
         id={id}
+        name={id}
         {...props}
       />
     </label>
@@ -301,6 +332,7 @@ function SelectField({
       <select
         className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none focus:ring-2 focus:ring-slate-900"
         id={id}
+        name={id}
       >
         {options.map(([value, optionLabel]) => (
           <option key={value} value={value}>
@@ -327,6 +359,7 @@ function TextAreaField({
       <textarea
         className="min-h-24 rounded-md border border-slate-300 bg-white p-3 text-base text-slate-950 outline-none focus:ring-2 focus:ring-slate-900"
         id={id}
+        name={id}
         placeholder={placeholder}
       />
     </label>
@@ -349,20 +382,29 @@ function PhotoButton() {
 
 function DraftActions({
   disabled,
+  saveMessage,
   selectedAnimalName,
   title,
 }: {
   disabled: boolean;
+  saveMessage: string | null;
   selectedAnimalName?: string;
   title: string;
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-slate-100 p-3 text-sm text-slate-700">
-      <span>{selectedAnimalName ? `${selectedAnimalName} · ${title}` : "請先選擇個體"}</span>
+      <div>
+        <span>{selectedAnimalName ? `${selectedAnimalName} · ${title}` : "請先選擇個體"}</span>
+        {saveMessage ? (
+          <p className="mt-1 font-medium text-teal-700" role="status">
+            {saveMessage}
+          </p>
+        ) : null}
+      </div>
       <button
         className="inline-flex min-h-10 items-center gap-2 rounded-md bg-slate-950 px-4 font-medium text-white disabled:cursor-not-allowed disabled:bg-slate-300"
         disabled={disabled}
-        type="button"
+        type="submit"
       >
         <CheckCircle2 aria-hidden="true" className="size-4" />
         Save draft
