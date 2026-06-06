@@ -4,10 +4,10 @@ import { CalendarDays, ClipboardList, Menu, PawPrint } from "lucide-react";
 import { bottomNavItems } from "@/lib/navigation";
 
 const navIcons: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
-  Animals: PawPrint,
-  Log: ClipboardList,
-  Calendar: CalendarDays,
-  More: Menu,
+  "/animals": PawPrint,
+  "/log": ClipboardList,
+  "/calendar": CalendarDays,
+  "/more": Menu,
 };
 
 export function BottomNav() {
@@ -18,7 +18,7 @@ export function BottomNav() {
     >
       <div className="grid w-full grid-cols-4 gap-1 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         {bottomNavItems.map((item) => {
-          const Icon = navIcons[item.label];
+          const Icon = navIcons[item.href];
 
           return (
             <Link

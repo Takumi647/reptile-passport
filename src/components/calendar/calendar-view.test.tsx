@@ -13,9 +13,9 @@ describe("CalendarView", () => {
   test("defaults to Care and exposes Logs and Breeding filters", () => {
     render(<CalendarView />);
 
-    expect(screen.getByRole("button", { name: "Care" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Logs" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Breeding" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "照護" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "紀錄" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "繁殖" })).toBeInTheDocument();
   });
 
   test("uses locally edited animal profiles in care events", async () => {
@@ -26,7 +26,7 @@ describe("CalendarView", () => {
 
     render(<CalendarView initialAnimals={fixtureAnimals} />);
 
-    expect(await screen.findByText("Momo feeding check")).toBeInTheDocument();
-    expect(screen.queryByText("Mochi feeding check")).not.toBeInTheDocument();
+    expect(await screen.findByText("Momo 餵食確認")).toBeInTheDocument();
+    expect(screen.queryByText("Mochi 餵食確認")).not.toBeInTheDocument();
   });
 });

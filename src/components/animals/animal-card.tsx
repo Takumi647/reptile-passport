@@ -4,18 +4,18 @@ import { formatGeneticsSummary } from "@/lib/reptiles/copy";
 import type { Animal } from "@/lib/reptiles/types";
 
 const statusLabels: Record<Animal["status"], string> = {
-  active: "Active",
-  watch: "Watch",
-  shedding: "Shedding",
-  retired: "Retired",
-  deceased: "Archived",
+  active: "照護中",
+  watch: "觀察中",
+  shedding: "蛻皮中",
+  retired: "退役",
+  deceased: "已封存",
 };
 
 export function AnimalCard({ animal }: { animal: Animal }) {
   return (
     <article className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <Link
-        aria-label={`Open ${animal.name}`}
+        aria-label={`開啟 ${animal.name}`}
         className="block focus:outline-none focus:ring-2 focus:ring-slate-900"
         href={`/animals/${animal.id}`}
       >
@@ -35,12 +35,12 @@ export function AnimalCard({ animal }: { animal: Animal }) {
       </Link>
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
         <Link
-          aria-label={`Log for ${animal.name}`}
+          aria-label={`替 ${animal.name} 新增紀錄`}
           className="inline-flex min-h-10 items-center gap-2 rounded-md bg-slate-950 px-3 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
           href={`/log?animalId=${animal.id}`}
         >
           <ClipboardList aria-hidden="true" className="size-4" />
-          + Log
+          + 紀錄
         </Link>
         <ExternalLink aria-hidden="true" className="size-4 text-slate-400" />
       </div>

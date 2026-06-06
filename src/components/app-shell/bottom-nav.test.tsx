@@ -6,9 +6,9 @@ describe("BottomNav", () => {
   test("renders four top-level destinations with labels", () => {
     render(<BottomNav />);
 
-    expect(screen.getByRole("link", { name: "Animals" })).toHaveAttribute("href", "/animals");
-    expect(screen.getByRole("link", { name: "Log" })).toHaveAttribute("href", "/log");
-    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute("href", "/calendar");
-    expect(screen.getByRole("link", { name: "More" })).toHaveAttribute("href", "/more");
+    expect(screen.getByRole("link", { name: "個體" })).toHaveAttribute("href", "/animals");
+    expect(screen.getByRole("link", { name: "紀錄" })).toHaveAttribute("href", "/log");
+    expect(screen.getByRole("link", { name: "日曆" })).toHaveAttribute("href", "/calendar");
+    expect(screen.getByRole("link", { name: "更多" })).toHaveAttribute("href", "/more");
   });
 });

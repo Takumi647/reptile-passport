@@ -1,3 +1,5 @@
+import type { GeneticInheritanceMode } from "./genetic-calculator";
+
 export type AnimalStatus = "active" | "watch" | "shedding" | "retired" | "deceased";
 
 export type Sex = "male" | "female" | "unknown";
@@ -17,6 +19,42 @@ export type GeneRecord = {
   kind: GeneKind;
   confidence: EvidenceSource;
   evidenceFileIds: string[];
+  inheritance?: GeneticInheritanceMode;
+};
+
+export type LineageGeneNotes = {
+  dam: GeneRecord[];
+  sire: GeneRecord[];
+};
+
+export type BreedingEventType = "pairing" | "laying" | "hatching" | "first-feeding" | "note";
+
+export type BreedingEvent = {
+  id: string;
+  date: string;
+  eventType: BreedingEventType;
+  partnerId: string | null;
+  notes: string;
+};
+
+export type AnimalAttachmentKind =
+  | "photo"
+  | "shed"
+  | "health"
+  | "purchase"
+  | "genetics"
+  | "vet"
+  | "other";
+
+export type AnimalAttachment = {
+  id: string;
+  name: string;
+  kind: AnimalAttachmentKind;
+  mimeType: string;
+  dataUrl: string;
+  note: string;
+  createdAt: string;
+  linkedRecordId: string | null;
 };
 
 export type Animal = {
@@ -34,6 +72,9 @@ export type Animal = {
   damId: string | null;
   clutchId: string | null;
   genes: GeneRecord[];
+  lineageGeneNotes?: LineageGeneNotes;
+  breedingEvents?: BreedingEvent[];
+  attachments?: AnimalAttachment[];
 };
 
 export type RecordTypeId =

@@ -15,7 +15,7 @@ export function AnimalsHome({ animals, onAdd }: { animals: Animal[]; onAdd?: () 
         <p className="mt-2 max-w-2xl leading-7 text-slate-600">
           加入基本資料後，就可以開始記錄餵食、體重、蛻皮、健康觀察與照片。
         </p>
-        <AddAction label="Add" onAdd={onAdd} />
+        <AddAction label="新增" onAdd={onAdd} />
       </section>
     );
   }
@@ -29,12 +29,12 @@ export function AnimalsHome({ animals, onAdd }: { animals: Animal[]; onAdd?: () 
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-teal-700">
-            {mode === "comfort" ? "Comfort overview" : "Collection overview"}
+            {mode === "comfort" ? "舒適總覽" : "收藏總覽"}
           </p>
-          <h1 className="text-2xl font-semibold text-slate-950">Animals</h1>
-          <p className="mt-1 text-sm text-slate-600">{animals.length} reptiles</p>
+          <h1 className="text-2xl font-semibold text-slate-950">個體</h1>
+          <p className="mt-1 text-sm text-slate-600">{animals.length} 隻爬寵</p>
         </div>
-        <AddAction label="Add" onAdd={onAdd} />
+        <AddAction label="新增" onAdd={onAdd} />
       </div>
       <div
         className={

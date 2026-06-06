@@ -1,9 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { ClipboardList, NotebookTabs, ShieldCheck, Sparkles } from "lucide-react";
+import { buildCareSummary } from "@/lib/reptiles/care-summaries";
 import { formatGeneticsSummary } from "@/lib/reptiles/copy";
+import {
+  parseLogRecordsSnapshot,
+  readLogRecordsSnapshot,
+  subscribeToLogRecords,
+} from "@/lib/reptiles/log-records";
 import type { Animal } from "@/lib/reptiles/types";
 
 export function SingleAnimalHome({ animal }: { animal: Animal }) {
+  const recordSnapshot = useSyncExternalStore(subscribeToLogRecords, readLogRecordsSnapshot, () => null);
+  const careSummary = buildCareSummary(animal.id, parseLogRecordsSnapshot(recordSnapshot));
+
   return (
     <section className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -33,24 +45,24 @@ export function SingleAnimalHome({ animal }: { animal: Animal }) {
               href={`/log?animalId=${animal.id}`}
             >
               <ClipboardList aria-hidden="true" className="size-4" />
-              + Log
+              新增紀錄
             </Link>
             <Link
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-900 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
               href={`/animals/${animal.id}`}
             >
               <NotebookTabs aria-hidden="true" className="size-4" />
-              View Passport
+              查看護照
             </Link>
           </div>
         </div>
       </div>
 
       <aside className="grid content-start gap-3">
-        <CareTile icon={ShieldCheck} label="Care focus" value="No urgent alerts" />
-        <CareTile label="Last feeding" value="尚未建立餵食紀錄" />
-        <CareTile label="Weight trend" value="等待第一次量測" />
-        <CareTile icon={Sparkles} label="Shed notes" value="沒有待處理蛻皮紀錄" />
+        <CareTile icon={ShieldCheck} label="照護重點" value="目前沒有緊急提醒" />
+        <CareTile label="最近餵食" value={careSummary.lastFeeding} />
+        <CareTile label="體重趨勢" value={careSummary.weightTrend} />
+        <CareTile icon={Sparkles} label="蛻皮重點" value={careSummary.shedNotes} />
       </aside>
     </section>
   );

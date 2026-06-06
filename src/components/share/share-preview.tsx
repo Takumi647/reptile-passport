@@ -12,7 +12,7 @@ export function SharePreview({ animal }: { animal: Animal }) {
           </span>
         </div>
         <div className="space-y-3 p-5">
-          <p className="text-sm font-medium text-teal-700">Shared passport</p>
+          <p className="text-sm font-medium text-teal-700">共享護照</p>
           <div>
             <p className="text-sm font-medium text-slate-500">{animal.species}</p>
             <h1 className="mt-1 text-3xl font-semibold text-slate-950">{animal.name}</h1>
@@ -28,10 +28,10 @@ export function SharePreview({ animal }: { animal: Animal }) {
             公開護照摘要
           </h2>
           <div className="mt-4 grid gap-3 text-sm text-slate-700">
-            <InfoLine label="Species" value={animal.species} />
-            <InfoLine label="Genetics" value={formatGeneticsSummary(animal)} />
-            <InfoLine label="Source" value={formatSourceLabel(null)} />
-            <InfoLine label="Share scope" value="基本資料、公開照片、使用者選定紀錄" />
+            <InfoLine label="物種" value={animal.species} />
+            <InfoLine label="基因" value={formatGeneticsSummary(animal)} />
+            <InfoLine label="來源" value={formatSourceLabel(null)} />
+            <InfoLine label="分享範圍" value="基本資料、公開照片、使用者選定紀錄" />
           </div>
         </div>
 
@@ -41,7 +41,7 @@ export function SharePreview({ animal }: { animal: Animal }) {
           </div>
           <h2 className="mt-4 flex items-center gap-2 font-semibold text-slate-950">
             <Share2 aria-hidden="true" className="size-5 text-teal-700" />
-            Share link
+            分享連結
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             第一版以可撤銷的分享連結為主；完整轉移流程會在未來版本接上。

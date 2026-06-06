@@ -1,4 +1,5 @@
 import type { Animal } from "./types";
+import { displayTraitName, findTraitByName, getTraitCatalogForSpecies } from "./trait-library";
 
 type LineageRole = "sire" | "dam" | "clutch";
 
@@ -10,7 +11,7 @@ export function formatLineageLabel(role: LineageRole, value: string | null): str
   return "來源窩次未記錄";
 }
 
-export function formatGeneticsSummary(input: Pick<Animal, "morph" | "genes">): string {
+export function formatGeneticsSummary(input: Pick<Animal, "morph" | "genes"> & Partial<Pick<Animal, "species">>): string {
   const morph = input.morph?.trim();
 
   if ((!morph || morph.toLowerCase() === "normal") && input.genes.length === 0) {
@@ -21,7 +22,13 @@ export function formatGeneticsSummary(input: Pick<Animal, "morph" | "genes">): s
     return `${morph} / het 資訊未記錄`;
   }
 
-  const geneLabels = input.genes.map((gene) => gene.name).join(" · ");
+  const catalog = "species" in input && typeof input.species === "string" ? getTraitCatalogForSpecies(input.species) : [];
+  const geneLabels = input.genes
+    .map((gene) => {
+      const trait = findTraitByName(gene.name, catalog);
+      return trait ? displayTraitName(trait) : gene.name;
+    })
+    .join(" · ");
   return morph ? `${morph} / ${geneLabels}` : geneLabels;
 }
 

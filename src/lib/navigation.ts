@@ -4,35 +4,35 @@ export type NavItem = {
 };
 
 export const bottomNavItems: NavItem[] = [
-  { label: "Animals", href: "/animals" },
-  { label: "Log", href: "/log" },
-  { label: "Calendar", href: "/calendar" },
-  { label: "More", href: "/more" },
+  { label: "個體", href: "/animals" },
+  { label: "紀錄", href: "/log" },
+  { label: "日曆", href: "/calendar" },
+  { label: "更多", href: "/more" },
 ];
 
 export const animalTabs: NavItem[] = [
-  { label: "Passport", href: "#passport" },
-  { label: "Timeline", href: "#timeline" },
-  { label: "Genetics", href: "#genetics" },
-  { label: "Breeding", href: "#breeding" },
-  { label: "Files", href: "#files" },
+  { label: "護照", href: "#passport" },
+  { label: "時間軸", href: "#timeline" },
+  { label: "基因", href: "#genetics" },
+  { label: "繁殖", href: "#breeding" },
+  { label: "檔案", href: "#files" },
 ];
 
 export const moreGroups = [
   {
-    label: "Care Tools",
+    label: "照護工具",
     items: ["新手 checklist", "拒食觀察", "蛻皮模式", "獸醫摘要"],
   },
   {
-    label: "Breeding",
-    items: ["Breeding Workspace", "Pairings", "Clutches", "Offspring"],
+    label: "繁殖",
+    items: ["繁殖工作區", "配對", "窩次", "子代"],
   },
   {
-    label: "Data",
-    items: ["Files Library", "Export/Import", "QR/Share"],
+    label: "資料",
+    items: ["檔案庫", "匯出/匯入", "QR/分享"],
   },
   {
-    label: "Settings",
-    items: ["Profile", "提醒規則", "偏好", "資料安全"],
+    label: "設定",
+    items: ["個體資料", "提醒規則", "偏好", "資料安全"],
   },
 ] as const;

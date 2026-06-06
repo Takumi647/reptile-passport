@@ -16,14 +16,25 @@ describe("AnimalsManager", () => {
     const user = userEvent.setup();
     render(<AnimalsManager initialAnimals={[fixtureAnimals[0]]} />);
 
-    await user.click(screen.getByRole("button", { name: "Edit Mochi" }));
-    const form = screen.getByRole("form", { name: "Edit profile" });
-    await user.clear(within(form).getByLabelText("Name"));
-    await user.type(within(form).getByLabelText("Name"), "Momo");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: "編輯 Mochi" }));
+    const form = screen.getByRole("form", { name: "編輯個體資料" });
+    await user.clear(within(form).getByLabelText("名稱"));
+    await user.type(within(form).getByLabelText("名稱"), "Momo");
+    await user.click(screen.getByRole("button", { name: "儲存變更" }));
 
     expect(screen.getByRole("heading", { name: "Momo" })).toBeInTheDocument();
     expect(localStorage.getItem(ANIMALS_STORAGE_KEY)).toContain('"name":"Momo"');
+  });
+
+  test("uses Chinese-first copy for profile management", () => {
+    render(<AnimalsManager initialAnimals={[fixtureAnimals[0]]} />);
+
+    expect(screen.getByRole("heading", { name: "個體資料管理" })).toBeInTheDocument();
+    expect(screen.getByText("本機個體資料")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "新增個體" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "下載 CSV 範本" })).toBeInTheDocument();
+    expect(screen.queryByText("Profile management")).not.toBeInTheDocument();
+    expect(screen.queryByText("Save changes")).not.toBeInTheDocument();
   });
 
   test("deletes a profile after confirmation", async () => {
@@ -31,7 +42,7 @@ describe("AnimalsManager", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<AnimalsManager initialAnimals={[fixtureAnimals[0]]} />);
 
-    await user.click(screen.getByRole("button", { name: "Delete Mochi" }));
+    await user.click(screen.getByRole("button", { name: "刪除 Mochi" }));
 
     expect(screen.queryByRole("heading", { name: "Mochi" })).not.toBeInTheDocument();
     expect(localStorage.getItem(ANIMALS_STORAGE_KEY)).toBe("[]");
@@ -45,22 +56,52 @@ describe("AnimalsManager", () => {
     ].join("\n");
     render(<AnimalsManager initialAnimals={[]} />);
 
-    await user.type(screen.getByLabelText("CSV import data"), csv);
-    await user.click(screen.getByRole("button", { name: "Import CSV" }));
+    await user.type(screen.getByLabelText("CSV 匯入資料"), csv);
+    await user.click(screen.getByRole("button", { name: "匯入 CSV" }));
 
     expect(screen.getByRole("heading", { name: "Luna" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View Passport" })).toHaveAttribute("href", "/animals/luna");
-    expect(screen.getByText("Imported 1 profile")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "查看護照" })).toHaveAttribute("href", "/animals/luna");
+    expect(screen.getByText("已匯入 1 筆個體資料")).toBeInTheDocument();
   });
 
-  test("opens a new local profile form from the Animals Add action", async () => {
+  test("opens a new local profile form from the primary Add action", async () => {
     const user = userEvent.setup();
     render(<AnimalsManager initialAnimals={[]} />);
 
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: "新增個體" }));
 
-    expect(screen.getByRole("form", { name: "Edit profile" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Name")).toHaveValue("");
-    expect(screen.getByLabelText("Species")).toHaveValue("");
+    expect(screen.getByRole("form", { name: "編輯個體資料" })).toBeInTheDocument();
+    expect(screen.getByLabelText("名稱")).toHaveValue("");
+    expect(screen.getByLabelText("物種")).toHaveValue("");
+  });
+
+  test("creates a new animal profile and persists it locally", async () => {
+    const user = userEvent.setup();
+    render(<AnimalsManager initialAnimals={[fixtureAnimals[0]]} />);
+
+    await user.click(screen.getByRole("button", { name: "新增個體" }));
+    const form = screen.getByRole("form", { name: "編輯個體資料" });
+    await user.type(within(form).getByLabelText("名稱"), "蛇蛇");
+    await user.type(within(form).getByLabelText("物種"), "球蟒");
+    await user.click(screen.getByRole("button", { name: "儲存變更" }));
+
+    expect(screen.getByRole("heading", { name: "蛇蛇" })).toBeInTheDocument();
+    expect(localStorage.getItem(ANIMALS_STORAGE_KEY)).toContain('"id":"');
+    expect(localStorage.getItem(ANIMALS_STORAGE_KEY)).toContain('"name":"蛇蛇"');
+  });
+
+  test("uploads a profile photo and saves it on the animal", async () => {
+    const user = userEvent.setup();
+    render(<AnimalsManager initialAnimals={[fixtureAnimals[0]]} />);
+
+    await user.click(screen.getByRole("button", { name: "編輯 Mochi" }));
+    await user.upload(
+      screen.getByLabelText("上傳個體照片"),
+      new File(["photo"], "mochi.png", { type: "image/png" }),
+    );
+    await screen.findByText("照片已選擇");
+    await user.click(screen.getByRole("button", { name: "儲存變更" }));
+
+    expect(localStorage.getItem(ANIMALS_STORAGE_KEY)).toContain('"photoUrl":"data:image/png;base64');
   });
 });

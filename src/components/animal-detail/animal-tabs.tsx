@@ -13,7 +13,7 @@ export function AnimalTabs({
 }) {
   return (
     <nav
-      aria-label="Animal detail sections"
+      aria-label="個體詳情分區"
       className="flex gap-2 overflow-x-auto pb-2"
       role="tablist"
     >

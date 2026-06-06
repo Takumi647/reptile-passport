@@ -22,15 +22,15 @@ export function ManagedSharePreview({
   if (!animal) {
     return (
       <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold text-slate-950">Share profile not found</h1>
+        <h1 className="text-2xl font-semibold text-slate-950">找不到分享個體</h1>
         <p className="mt-2 max-w-2xl leading-7 text-slate-600">
-          This shared profile may have been deleted from local storage or may not exist in this browser.
+          這筆分享個體可能已從本機資料刪除，或不存在於目前瀏覽器。
         </p>
         <Link
           className="mt-5 inline-flex min-h-11 items-center rounded-md bg-slate-950 px-4 text-sm font-medium text-white"
           href="/animals"
         >
-          Back to Animals
+          回到個體
         </Link>
       </section>
     );

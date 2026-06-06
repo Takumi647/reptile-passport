@@ -1,10 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
-import { CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Upload } from "lucide-react";
-import { appendLogDraft } from "@/lib/reptiles/log-drafts";
+import { ArrowLeft, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Plus, Upload, X } from "lucide-react";
+import {
+  parseFeedItemsSnapshot,
+  readFeedItemsSnapshot,
+  subscribeToFeedItems,
+} from "@/lib/reptiles/feed-items";
+import { appendLogRecord } from "@/lib/reptiles/log-records";
 import { recordTypes } from "@/lib/reptiles/record-types";
+import { shedStageOptions } from "@/lib/reptiles/shed-stages";
 import type { Animal, RecordTypeId } from "@/lib/reptiles/types";
 
 export function LogWizard({
@@ -16,6 +23,9 @@ export function LogWizard({
 }) {
   const [animalId, setAnimalId] = useState(preselectedAnimalId ?? "");
   const [recordType, setRecordType] = useState<RecordTypeId | "">("");
+  const [sessionDate, setSessionDate] = useState(getTodayDate());
+  const feedItemsSnapshot = useSyncExternalStore(subscribeToFeedItems, readFeedItemsSnapshot, () => null);
+  const feedItems = parseFeedItemsSnapshot(feedItemsSnapshot);
 
   const selectedAnimal = useMemo(
     () => animals.find((animal) => animal.id === animalId) ?? null,
@@ -24,14 +34,40 @@ export function LogWizard({
   return (
     <section className="space-y-5">
       <div>
-        <p className="text-sm font-medium text-teal-700">Quick record</p>
-        <h1 className="text-2xl font-semibold text-slate-950">Log</h1>
+        <Link
+          className="mb-4 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          href={selectedAnimal ? `/animals/${selectedAnimal.id}` : "/animals"}
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          {selectedAnimal ? `回到 ${selectedAnimal.name}` : "回到個體"}
+        </Link>
+        <p className="text-sm font-medium text-teal-700">快速紀錄</p>
+        <h1 className="text-2xl font-semibold text-slate-950">紀錄</h1>
         <p className="mt-1 max-w-2xl leading-7 text-slate-600">
-          選擇個體與紀錄類型，先把照護事件快速留下來；詳細欄位會依類型逐步補齊。
+          選擇個體與紀錄類型，在卡片內完成當筆紀錄。日期會先沿用本次紀錄日期，單筆也可以覆寫。
         </p>
       </div>
 
-      <WizardPanel icon={ClipboardList} title="Animal">
+      <WizardPanel icon={CalendarDays} title="本次紀錄日期">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <Field
+            id="session-date"
+            label="預設日期"
+            onChange={(event) => setSessionDate(event.target.value || getTodayDate())}
+            type="date"
+            value={sessionDate}
+          />
+          <div className="flex flex-wrap gap-2">
+            <DateShortcutButton label="今天" onClick={() => setSessionDate(getTodayDate())} />
+            <DateShortcutButton label="昨天" onClick={() => setSessionDate(getRelativeDate(-1))} />
+          </div>
+        </div>
+        <p className="mt-2 text-sm leading-6 text-slate-500">
+          同一天連續記體重、餵食時不用重選日期；排泄或蛻皮若是另一日，展開該卡片後改那一筆即可。
+        </p>
+      </WizardPanel>
+
+      <WizardPanel icon={ClipboardList} title="個體">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {animals.map((animal) => (
             <button
@@ -55,7 +91,7 @@ export function LogWizard({
         </div>
       </WizardPanel>
 
-      <WizardPanel icon={CalendarDays} title="Record">
+      <WizardPanel icon={CalendarDays} title="紀錄類型">
         <div className="grid gap-3">
           {recordTypes.map((type) => (
             <RecordCard
@@ -63,6 +99,8 @@ export function LogWizard({
               key={type.id}
               onOpen={() => setRecordType((current) => (current === type.id ? "" : type.id))}
               selectedAnimalId={selectedAnimal?.id}
+              defaultDate={sessionDate}
+              feedItems={feedItems}
               recordType={type.id}
               selectedAnimalName={selectedAnimal?.name}
               title={type.label}
@@ -77,7 +115,9 @@ export function LogWizard({
 
 function RecordCard({
   active,
+  defaultDate,
   description,
+  feedItems,
   onOpen,
   recordType,
   selectedAnimalId,
@@ -85,7 +125,9 @@ function RecordCard({
   title,
 }: {
   active: boolean;
+  defaultDate: string;
   description: string;
+  feedItems: string[];
   onOpen: () => void;
   recordType: RecordTypeId;
   selectedAnimalId?: string;
@@ -93,8 +135,9 @@ function RecordCard({
   title: string;
 }) {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [formVersion, setFormVersion] = useState(0);
 
-  function handleDraftSave(event: FormEvent<HTMLFormElement>) {
+  function handleRecordSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedAnimalId) return;
 
@@ -102,13 +145,21 @@ function RecordCard({
     const values = Object.fromEntries(
       Array.from(formData.entries()).map(([key, value]) => [key, String(value)]),
     );
+    const dateField = `${recordType}-date`;
+    const occurredOn = values[dateField] || defaultDate;
+    values[dateField] = occurredOn;
+    if (recordType === "feeding") {
+      values["feeding-items"] = JSON.stringify(collectFeedingItems(values));
+    }
 
-    appendLogDraft({
+    appendLogRecord({
       animalId: selectedAnimalId,
+      occurredOn,
       recordType,
       values,
     });
-    setSaveMessage("Draft saved");
+    setSaveMessage("已儲存到時間軸，可繼續新增下一筆");
+    setFormVersion((current) => current + 1);
   }
 
   return (
@@ -139,11 +190,18 @@ function RecordCard({
 
       {active ? (
         <section aria-label={`${title}紀錄`} className="border-t border-teal-100 bg-white p-4" role="region">
-          <form onSubmit={handleDraftSave}>
-            <RecordFields recordType={recordType} />
-            <DraftActions
+          <form onSubmit={handleRecordSave}>
+            <RecordFields
+              defaultDate={defaultDate}
+              feedItems={feedItems}
+              key={`${recordType}-${defaultDate}-${formVersion}`}
+              recordType={recordType}
+              selectedAnimalId={selectedAnimalId}
+            />
+            <RecordActions
               disabled={!selectedAnimalName}
               saveMessage={saveMessage}
+              selectedAnimalId={selectedAnimalId}
               selectedAnimalName={selectedAnimalName}
               title={title}
             />
@@ -154,14 +212,23 @@ function RecordCard({
   );
 }
 
-function RecordFields({ recordType }: { recordType: RecordTypeId }) {
+function RecordFields({
+  defaultDate,
+  feedItems,
+  recordType,
+  selectedAnimalId,
+}: {
+  defaultDate: string;
+  feedItems: string[];
+  recordType: RecordTypeId;
+  selectedAnimalId?: string;
+}) {
   switch (recordType) {
     case "feeding":
       return (
         <FormGrid>
-          <Field id="feeding-date" label="餵食日期" type="date" />
-          <Field id="feeding-food" label="餌料" placeholder="例：小白鼠、乳鼠" />
-          <Field id="feeding-amount" inputMode="decimal" label="份量" min="0" type="number" />
+          <Field defaultValue={defaultDate} id="feeding-date" label="餵食日期" type="date" />
+          <FeedItemsInput feedItems={feedItems} />
           <SelectField
             id="feeding-result"
             label="結果"
@@ -172,6 +239,14 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
               ["regurgitated", "吐食"],
             ]}
           />
+          <Link
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-900 transition hover:bg-slate-100 sm:col-span-2"
+            href={`/more?back=${encodeURIComponent(
+              selectedAnimalId ? `/log?animalId=${selectedAnimalId}` : "/log",
+            )}#feed-items`}
+          >
+            管理餌料選單
+          </Link>
           <TextAreaField id="feeding-notes" label="備註" placeholder="狀態、食慾或下次提醒" />
           <PhotoButton />
         </FormGrid>
@@ -179,7 +254,7 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
     case "weight":
       return (
         <FormGrid>
-          <Field id="weight-date" label="測量日期" type="date" />
+          <Field defaultValue={defaultDate} id="weight-date" label="測量日期" type="date" />
           <Field id="weight-value" inputMode="decimal" label="重量" min="0" step="0.1" type="number" />
           <SelectField
             id="weight-unit"
@@ -196,7 +271,7 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
     case "length":
       return (
         <FormGrid>
-          <Field id="length-date" label="測量日期" type="date" />
+          <Field defaultValue={defaultDate} id="length-date" label="測量日期" type="date" />
           <Field id="length-value" inputMode="decimal" label="體長" min="0" step="0.1" type="number" />
           <SelectField
             id="length-unit"
@@ -213,7 +288,7 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
     case "waste":
       return (
         <FormGrid>
-          <Field id="waste-date" label="排泄日期" type="date" />
+          <Field defaultValue={defaultDate} id="waste-date" label="排泄日期" type="date" />
           <SelectField
             id="waste-type"
             label="類型"
@@ -240,15 +315,11 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
     case "shed":
       return (
         <FormGrid>
-          <Field id="shed-date" label="蛻皮日期" type="date" />
+          <Field defaultValue={defaultDate} id="shed-date" label="蛻皮日期" type="date" />
           <SelectField
-            id="shed-complete"
-            label="完整度"
-            options={[
-              ["complete", "完整"],
-              ["partial", "不完整"],
-              ["stuck", "有殘留"],
-            ]}
+            id="shed-stage"
+            label="蛻皮階段"
+            options={shedStageOptions}
           />
           <TextAreaField id="shed-notes" label="備註" placeholder="眼鏡、尾尖、濕度或協助處理" />
           <PhotoButton />
@@ -257,7 +328,7 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
     case "cleaning":
       return (
         <FormGrid>
-          <Field id="cleaning-date" label="清潔日期" type="date" />
+          <Field defaultValue={defaultDate} id="cleaning-date" label="清潔日期" type="date" />
           <SelectField
             id="cleaning-type"
             label="項目"
@@ -274,7 +345,7 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
     case "health":
       return (
         <FormGrid>
-          <Field id="health-date" label="觀察日期" type="date" />
+          <Field defaultValue={defaultDate} id="health-date" label="觀察日期" type="date" />
           <TextAreaField id="health-summary" label="觀察內容" placeholder="簡短記下異常、食慾、呼吸或活動狀況" />
           <SelectField
             id="health-severity"
@@ -294,6 +365,65 @@ function RecordFields({ recordType }: { recordType: RecordTypeId }) {
 
 function FormGrid({ children }: { children: ReactNode }) {
   return <div className="grid gap-3 sm:grid-cols-2">{children}</div>;
+}
+
+function FeedItemsInput({ feedItems }: { feedItems: string[] }) {
+  const [rows, setRows] = useState([0]);
+
+  return (
+    <fieldset className="grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
+      <legend className="px-1 text-sm font-semibold text-slate-950">餌料</legend>
+      {rows.map((rowId, index) => {
+        const position = index + 1;
+
+        return (
+          <div className="grid gap-2 rounded-md bg-white p-3 sm:grid-cols-[minmax(0,1fr)_120px_100px_auto]" key={rowId}>
+            <SelectField
+              id={`feeding-item-food-${rowId}`}
+              label={`餌料 ${position}`}
+              options={feedItems.map((item) => [item, item])}
+            />
+            <Field
+              defaultValue="1"
+              id={`feeding-item-quantity-${rowId}`}
+              inputMode="decimal"
+              label={`數量 ${position}`}
+              min="0"
+              step="0.1"
+              type="number"
+            />
+            <SelectField
+              id={`feeding-item-unit-${rowId}`}
+              label={`單位 ${position}`}
+              options={[
+                ["隻", "隻"],
+                ["g", "g"],
+                ["kg", "kg"],
+              ]}
+            />
+            {rows.length > 1 ? (
+              <button
+                aria-label={`移除餌料 ${position}`}
+                className="inline-flex min-h-11 items-center justify-center self-end rounded-md border border-red-200 px-3 text-red-700 transition hover:bg-red-50"
+                onClick={() => setRows((current) => current.filter((candidate) => candidate !== rowId))}
+                type="button"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+      <button
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition hover:bg-slate-100"
+        onClick={() => setRows((current) => [...current, Math.max(...current) + 1])}
+        type="button"
+      >
+        <Plus aria-hidden="true" className="size-4" />
+        新增餌料
+      </button>
+    </fieldset>
+  );
 }
 
 function Field({
@@ -380,14 +510,16 @@ function PhotoButton() {
   );
 }
 
-function DraftActions({
+function RecordActions({
   disabled,
   saveMessage,
+  selectedAnimalId,
   selectedAnimalName,
   title,
 }: {
   disabled: boolean;
   saveMessage: string | null;
+  selectedAnimalId?: string;
   selectedAnimalName?: string;
   title: string;
 }) {
@@ -398,6 +530,14 @@ function DraftActions({
         {saveMessage ? (
           <p className="mt-1 font-medium text-teal-700" role="status">
             {saveMessage}
+            {selectedAnimalId ? (
+              <>
+                {" "}
+                <a className="underline underline-offset-2" href={`/animals/${selectedAnimalId}#timeline`}>
+                  查看
+                </a>
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>
@@ -407,9 +547,21 @@ function DraftActions({
         type="submit"
       >
         <CheckCircle2 aria-hidden="true" className="size-4" />
-        Save draft
+        儲存紀錄
       </button>
     </div>
+  );
+}
+
+function DateShortcutButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      className="inline-flex min-h-11 items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
+      onClick={onClick}
+      type="button"
+    >
+      {label}
+    </button>
   );
 }
 
@@ -431,4 +583,34 @@ function WizardPanel({
       <div className="mt-4">{children}</div>
     </section>
   );
+}
+
+function getTodayDate(): string {
+  return formatDateInputValue(new Date());
+}
+
+function getRelativeDate(offsetDays: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  return formatDateInputValue(date);
+}
+
+function formatDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function collectFeedingItems(values: Record<string, string>): Array<{ food: string; quantity: string; unit: string }> {
+  return Object.keys(values)
+    .filter((key) => key.startsWith("feeding-item-food-"))
+    .map((key) => key.replace("feeding-item-food-", ""))
+    .sort((a, b) => Number(a) - Number(b))
+    .map((rowId) => ({
+      food: values[`feeding-item-food-${rowId}`],
+      quantity: values[`feeding-item-quantity-${rowId}`] || "1",
+      unit: values[`feeding-item-unit-${rowId}`] || "隻",
+    }))
+    .filter((item) => item.food);
 }
